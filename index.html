@@ -4,12 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Kalkulator Penal LSPD</title>
+<link rel="icon" href="logo.png">
 <style>
-:root{--bg:#eef1f5;--card:#fff;--ink:#14233b;--mute:#5b6b82;--line:#d3dae4;--navy:#14233b;--on:#fff;--sel:#e3ebf8;--warn:#b3261e;--amber:#8a5200}
-@media(prefers-color-scheme:dark){:root{--bg:#0d1523;--card:#152238;--ink:#e6ecf5;--mute:#9aa9bf;--line:#2a3a54;--navy:#2b4a7d;--sel:#1d3254;--warn:#ff8a80;--amber:#f0b45a}}
+:root{color-scheme:light;--bg:#f1f6fc;--card:#fff;--ink:#14233b;--mute:#55677f;--line:#cfdcee;--navy:#0d4fb3;--on:#fff;--sel:#e1edfc;--warn:#b3261e;--amber:#8a5200}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 "Segoe UI",system-ui,sans-serif;padding-bottom:40vh}
-header{background:var(--navy);color:var(--on);padding:18px 16px}
+header{background:linear-gradient(#0d4fb3,#0a3f8f);color:var(--on);padding:14px 16px;display:flex;align-items:center;gap:12px}
+#logo{height:60px;width:60px;object-fit:contain}
+footer{max-width:1100px;margin:0 auto;padding:6px 12px 24px;display:flex;align-items:center;justify-content:center;gap:10px;color:var(--mute);font-size:.85rem}
+footer svg{height:30px;width:auto}
+.nm small{display:block;color:var(--mute);font-size:.8rem;font-weight:400}
 header h1{margin:0;font-size:1.35rem}
 header p{margin:4px 0 0;opacity:.8;font-size:.9rem}
 main{max-width:1100px;margin:0 auto;padding:12px;display:grid;gap:14px}
@@ -46,9 +50,9 @@ button.g{background:none;color:var(--ink);border-color:var(--line)}
 </style>
 </head>
 <body>
-<header><h1>Kalkulator Penal LSPD</h1><p>Pilih pasal, total denda dan penjara dihitung otomatis.</p></header>
+<header><img id="logo" src="logo.png" alt="Logo LSPD" onerror="this.remove()"><div><h1>Kalkulator Penal LSPD</h1><p>Pilih pasal, total denda dan penjara dihitung otomatis.</p></div></header>
 <main>
-<div><input id="q" type="search" placeholder="Cari kode atau nama pasal, contoh: 4Z atau Evading" aria-label="Cari pasal"><div id="rows"></div></div>
+<div><input id="q" type="search" placeholder="Cari kode, nama, atau arti, contoh: 4Z atau kabur" aria-label="Cari pasal"><div id="rows"></div></div>
 <aside aria-live="polite">
 <h2>Ringkasan</h2>
 <div class="tot"><div><b id="tf">$0</b><span>Total denda</span></div><div><b id="tj">0 bulan</b><span>Total penjara</span></div></div>
@@ -57,6 +61,7 @@ button.g{background:none;color:var(--ink);border-color:var(--line)}
 <div class="btns"><button id="cp">Salin ringkasan</button><button class="g" id="rs">Reset</button></div>
 </aside>
 </main>
+<footer><svg viewBox="0 0 120 36" role="img" aria-label="OCIR"><rect width="120" height="36" rx="6" fill="#0d4fb3"/><text x="60" y="26" text-anchor="middle" font-family="Segoe UI,Arial,sans-serif" font-size="22" font-weight="800" letter-spacing="5" fill="#fff">OCIR</text></svg><span>&copy; 2026 OCIR. Hak cipta dilindungi.</span></footer>
 <script>
 /* ===== DATA PENAL =====
  A(kode, nama, denda, penjara bulan, sitaan, catatan, opsi)
@@ -64,6 +69,7 @@ button.g{background:none;color:var(--ink);border-color:var(--line)}
  opsi: v=[[label,denda,penjara]..] pilihan, x=[tambahan denda, tambahan penjara] per pelanggaran tambahan,
        b=1 tambah bill belum dibayar, free=denda maksimal (input manual) */
 const A=(c,n,f,j,z="",t="",o={})=>({c,n,f,j,z,t,...o});
+const ARTI={"1A":"Pelanggaran lalu lintas umum (salah jalur, putar balik ilegal, tanpa helm/sabuk)","1B":"Tidak mau/menolak bayar tilang","1C":"Mengemudi tanpa SIM resmi","1D":"Mengemudi ugal-ugalan","1E":"Melebihi batas kecepatan","1F":"Parkir sembarangan","1G":"Modifikasi kendaraan ilegal","1H":"Kendaraan tidak terdaftar atau tanpa plat","1I":"Menabrak orang lalu tidak menolong","1J":"Membunuh orang dengan kendaraan","1K":"Mengemudi saat mabuk atau di bawah pengaruh obat","1L":"Balapan liar","1M":"Kabur dari petugas/polisi","1N":"Pelanggaran aturan terbang (ketinggian/izin menara)","1O":"Mendarat darurat tanpa izin","1P":"Tidak memberi jalan ke kendaraan darurat","1Q":"Menerobos barikade polisi","1R":"Membuntuti kendaraan darurat","1S":"Mengubah atau merusak nomor rangka kendaraan","1T":"Truk besar masuk kota di jam atau jalur terlarang","1U":"Membawa narkoba di bagasi","1V":"Membawa ganja di bagasi","1W":"Membawa bahan senjata di bagasi","1X":"Membawa peluru/magazen di bagasi","1Y":"Membawa senjata di bagasi","1Z":"Stiker kendaraan berisi hinaan ke petugas/pemerintah","2A":"Melanggar aturan lisensi senjata api","2B":"Menerbangkan pesawat/heli tanpa lisensi","2C":"Melanggar aturan lisensi truk (kerja angkut ilegal)","2D":"Menebang pohon liar","2E":"Mengadakan acara tanpa izin","2F":"Menyelenggarakan acara ilegal kecil","2G":"Menyelenggarakan acara ilegal besar","3A":"Memiliki narkoba jumlah kecil","3B":"Memiliki narkoba jumlah besar","3C":"Teler/di bawah pengaruh narkoba","3D":"Menjual atau membagikan narkoba","3E":"Memproduksi narkoba","3F":"Hadir di pesta narkoba","3G":"Mengantar/menyelundupkan narkoba","3H":"Pengedar narkoba","4A":"Menakut-nakuti orang","4B":"Menyerang dengan niat melukai","4C":"Menyerang dengan senjata selain senjata api","4D":"Memukul atau kontak fisik tanpa izin","4E":"Penganiayaan berat","4F":"Percobaan pembunuhan","4G":"Pembunuhan","4H":"Pengeroyokan","4I":"Menembak dari kendaraan","4J":"Merampok dengan kekerasan tanpa senjata api","4K":"Merampok dengan senjata api","4L":"Membajak kapal","4M":"Mencuri barang bernilai tinggi","4N":"Mencuri kendaraan","4O":"Mencuri senjata api","4P":"Melecehkan atau merusak jenazah","4Q":"Menculik","4R":"Menyandera","4S":"Menyiksa","4T":"Memeras dengan ancaman membongkar rahasia","4U":"Menjual manusia","4V":"Pelecehan seksual","4W":"Pemerkosaan","4X":"Prostitusi","4Y":"Merampok ATM atau minimarket (berkelompok)","4Z":"Merampok bank (berkelompok)","5A":"Mengancam dengan senjata tajam/tumpul","5B":"Memiliki senjata api tanpa nomor seri","5C":"Memiliki senjata api tanpa lisensi aktif","5D":"Memiliki bahan atau skema senjata","5E":"Melanggar perjanjian lisensi senjata","5F":"Mengacungkan senjata","5G":"Menembak ke rumah, bangunan, atau kendaraan orang","5H":"Memakai rompi antipeluru","5I":"Perdagangan senjata antarnegara","5J":"Penjual senjata api ilegal","5K":"Membuat senjata api tanpa izin","5L":"Menyelundupkan senjata api","6A":"Memimpin atau menghasut kerusuhan","6B":"Menolak bubar saat diperintah petugas","6C":"Ikut dalam kerusuhan","6D":"Meludah di tempat umum","6E":"Buang air di tempat umum","6F":"Mabuk berat di tempat umum","6G":"Menjelek-jelekkan orang","6H":"Ujaran kebencian","6I":"Main hakim sendiri","6J":"Mengganggu ketenteraman umum","6K":"Tawuran di tempat umum","6L":"Memakai masker atau aksesori yang menakutkan","6M":"Menyeberang sembarangan","6N":"Buang sampah sembarangan","6O":"Berkumpul untuk berbuat melanggar hukum atau rusuh","6P":"Menguntit","6Q":"Mabuk dan mengganggu orang lain","6R":"Menyakiti hewan","6S":"Menyiksa hewan","6T":"Fitnah atau pencemaran nama baik","6U":"Telanjang di tempat umum","6V":"Berbuat mesum atau berjudi di tempat umum","7A":"Menghalangi petugas (bohong, ganggu, melawan saat ditangkap)","7B":"Menyalahgunakan nomor darurat (telepon iseng)","7C":"Memakai atribut pemerintah (topi, rompi, lencana)","7D":"Menyamar jadi staf pemerintah","7E":"Menyuap petugas","7F":"Menyuap atau mengancam saksi","7G":"Laporan palsu ke polisi","7H":"Memberi informasi palsu ke polisi","7I":"Sumpah palsu","7J":"Menyerang petugas","7K":"Percobaan pembunuhan pejabat","7L":"Membunuh pejabat","7M":"Menyembunyikan atau membantu buronan","7N":"Penipuan","7O":"Pemalsuan dokumen atau barang","7P":"Korupsi, menyalahgunakan wewenang","8A":"Masuk properti pribadi tanpa izin","8B":"Masuk gedung pemerintah tanpa izin","8C":"Merusak properti atau fasilitas umum","8D":"Membakar properti","8E":"Memeras dengan kekerasan atau ancaman","8F":"Properti dipakai untuk kegiatan kriminal","8G":"Membobol atau mencuri di properti orang","9A":"Berkelahi antar napi","9B":"Kabur dari penjara","9C":"Menghasut napi lain atau menghina sipir"};
 const RET="Barang dikembalikan ke pemilik", DMG="Kerusakan properti diganti";
 const PENAL=[
 ["1","Traffic, Kendaraan & Keselamatan Jalan",[
@@ -229,8 +235,8 @@ function controls(a,s){
 PENAL.forEach(([no,judul,list])=>{
   const sec=document.createElement("section");sec.innerHTML=`<h2>Penal ${no}: ${judul}</h2>`;
   list.forEach(a=>{
-    const r=document.createElement("div");r.className="row";r.dataset.q=(a.c+" "+a.n).toLowerCase();
-    r.innerHTML=`<label><input type="checkbox"><span class="code">${a.c}</span><span class="nm">${a.n}</span><span class="pr">${price(a)}</span></label>`;
+    const r=document.createElement("div");r.className="row";r.dataset.q=(a.c+" "+a.n+" "+(ARTI[a.c]||"")).toLowerCase();
+    r.innerHTML=`<label><input type="checkbox"><span class="code">${a.c}</span><span class="nm">${a.n}<small>${ARTI[a.c]||""}</small></span><span class="pr">${price(a)}</span></label>`;
     const s={n:1,vi:0,bill:0,fine:0,jail:0};
     r.appendChild(controls(a,s));
     r.querySelector("input[type=checkbox]").addEventListener("change",e=>{
