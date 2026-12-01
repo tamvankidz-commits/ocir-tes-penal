@@ -20,6 +20,7 @@ header h1{margin:0;font-size:1.35rem}
 header p{margin:4px 0 0;opacity:.8;font-size:.9rem}
 main{max-width:1100px;margin:0 auto;padding:12px;display:grid;gap:14px}
 #q{width:100%;padding:11px 12px;font-size:1rem;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink)}
+.search-guide{margin:6px 2px 10px;color:var(--mute);font-size:.84rem}
 section h2{margin:18px 0 6px;font-size:1.05rem}
 .row{background:var(--card);border:1px solid var(--line);border-radius:6px;margin-bottom:5px}
 .row.on{background:var(--sel);border-color:var(--navy)}
@@ -42,8 +43,6 @@ aside h2{margin:0 0 8px;font-size:1.05rem}
 .summary-item{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin:0 0 7px}
 .summary-item span{flex:1}
 .delete-item{padding:4px 8px;background:#b3261e;border-color:#b3261e;font-size:.78rem;flex:none}
-.add-btn{padding:5px 9px;font-size:.8rem;white-space:nowrap}
-.row.on .add-btn{background:#52657e;border-color:#52657e}
 .flag.a{color:#a56a00;font-weight:600}
 .flag.w{color:#b3261e;font-weight:600}
 .tot span{color:var(--mute);font-size:.82rem}
@@ -63,7 +62,7 @@ button.g{background:none;color:var(--ink);border-color:var(--line)}
 <body>
 <header><img id="logo" src="logo.png" alt="Logo LSPD" onerror="this.remove()"><div><h1>Calcir</h1></div><svg id="ocir-mark" viewBox="0 0 120 36" role="img" aria-label="OCIR"><rect width="120" height="36" rx="6" fill="#fff"/><text x="60" y="26" text-anchor="middle" font-family="Segoe UI,Arial,sans-serif" font-size="22" font-weight="800" letter-spacing="5" fill="#0d4fb3">OCIR</text></svg></header>
 <main>
-<div><input id="q" type="search" placeholder="Cari kode, nama, atau arti, contoh: 4Z atau kabur" aria-label="Cari pasal"><div id="rows"></div></div>
+<div><input id="q" type="search" placeholder="Cari kode, nama, atau arti, contoh: 4Z atau kabur" aria-label="Cari pasal"><p class="search-guide">Panduan: Klik penal untuk memasukkannya ke Ringkasan secara otomatis. Kamu juga bisa mengetik kode lengkap (contoh: 4N) untuk langsung memilih penal. Hapus teks kode dari kolom pencarian untuk membatalkan pilihan yang ditambahkan melalui pencarian.</p><div id="rows"></div></div>
 <aside aria-live="polite">
 <h2>Ringkasan</h2>
 <div class="tot"><div><b id="tf">$0</b><span>Total denda</span></div><div><b id="tj">0 bulan</b><span>Total penjara</span></div></div>
@@ -273,24 +272,49 @@ PENAL.forEach(([no,judul,arti,list])=>{
   const sec=document.createElement("section");sec.innerHTML=`<h2>Penal ${no}: ${judul}<small style="display:block;color:var(--mute);font-size:.82rem;font-weight:400">${arti}</small></h2>`;
   list.forEach(a=>{
     const r=document.createElement("div");r.className="row";r.dataset.q=(a.c+" "+a.n+" "+(ARTI[a.c]||"")+" "+(SEARCH_ALIAS[a.c]||"")).toLowerCase();
-    r.innerHTML=`<div class="row-head" style="display:flex;align-items:center;gap:10px;padding:9px 10px"><span class="code">${a.c}</span><span class="nm">${a.n}<small>${ARTI[a.c]||""}</small></span><span class="pr">${price(a)}</span><button type="button" class="add-btn">Tambah</button></div>`;
+    r.innerHTML=`<div class="row-head" role="button" tabindex="0" aria-label="Pilih penal ${a.c} ${a.n}" style="display:flex;align-items:center;gap:10px;padding:9px 10px;cursor:pointer"><span class="code">${a.c}</span><span class="nm">${a.n}<small>${ARTI[a.c]||""}</small></span><span class="pr">${price(a)}</span></div>`;
     const s={n:1,vi:0,bill:0,fine:0,jail:0};
     r.appendChild(controls(a,s));
-    const addBtn=r.querySelector(".add-btn");
-    addBtn.addEventListener("click",()=>{
+    const head=r.querySelector(".row-head");
+    const selectPenal=()=>{
       if(S.has(a.c)) return;
-      r.classList.add("on");S.set(a.c,{a,s});addBtn.textContent="Ditambahkan";calc();
-    });
-    r._s=s;r._addBtn=addBtn;sec.appendChild(r);
+      r.classList.add("on");S.set(a.c,{a,s});calc();
+    };
+    head.addEventListener("click",selectPenal);
+    head.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();selectPenal();}});
+    r._s=s;sec.appendChild(r);
   });
   rowsEl.appendChild(sec);
 });
+const searchAdded=new Set();
+const penalRows=new Map();
+rowsEl.querySelectorAll(".row").forEach(r=>penalRows.set(r.dataset.q.split(" ")[0].toUpperCase(),r));
 document.getElementById("q").addEventListener("input",e=>{
-  const v=e.target.value.trim().toLowerCase();
+  const raw=e.target.value.trim();
+  const v=raw.toLowerCase();
+
+  // Hapus pilihan otomatis sebelumnya saat isi pencarian berubah.
+  searchAdded.forEach(code=>{
+    S.delete(code);
+    const oldRow=penalRows.get(code);
+    if(oldRow)oldRow.classList.remove("on");
+  });
+  searchAdded.clear();
+
+  // Kode penal yang diketik secara lengkap langsung dipilih.
+  const exactCode=raw.toUpperCase();
+  if(penalRows.has(exactCode)){
+    const row=penalRows.get(exactCode);
+    const wasAlreadySelected=S.has(exactCode);
+    row.querySelector(".row-head").click();
+    if(!wasAlreadySelected)searchAdded.add(exactCode);
+  }
+
   rowsEl.querySelectorAll("section").forEach(sec=>{
     let any=false;sec.querySelectorAll(".row").forEach(r=>{const ok=!v||r.dataset.q.includes(v);r.hidden=!ok;any=any||ok});
     sec.hidden=!any;
   });
+  calc();
 });
 function hitung({a,s}){
   let f=a.f,j=a.j;
@@ -311,7 +335,7 @@ function calc(){
     const li=document.createElement("li");li.className="summary-item";
     const label=document.createElement("span");label.textContent=`${it.a.c} ${it.a.n}: ${$(f)}${j?" / "+bln(j):""}`;
     const del=document.createElement("button");del.type="button";del.className="delete-item";del.textContent="Delete";del.setAttribute("aria-label",`Hapus pasal ${code}`);
-    del.addEventListener("click",()=>{S.delete(code);const row=[...rowsEl.querySelectorAll(".row")].find(x=>x.dataset.q.split(" ")[0]===code);if(row){row.classList.remove("on");row._addBtn.textContent="Tambah";}calc();});
+    del.addEventListener("click",()=>{S.delete(code);searchAdded.delete(code);const row=[...rowsEl.querySelectorAll(".row")].find(x=>x.dataset.q.split(" ")[0]===code);if(row)row.classList.remove("on");calc();});
     li.append(label,del);ol.appendChild(li);
   });
   if(!S.size)ol.innerHTML='<li class="empty" style="list-style:none;margin-left:-18px">Belum ada pasal dipilih.</li>';
@@ -329,7 +353,7 @@ document.getElementById("cp").addEventListener("click",async e=>{
   setTimeout(()=>e.target.textContent="Salin ringkasan",1500);
 });
 document.getElementById("rs").addEventListener("click",()=>{
-  S.clear();rowsEl.querySelectorAll(".row").forEach(r=>{Object.assign(r._s,{n:1,vi:0,bill:0,fine:0,jail:0});r.classList.remove("on");r._addBtn.textContent="Tambah";
+  S.clear();searchAdded.clear();rowsEl.querySelectorAll(".row").forEach(r=>{Object.assign(r._s,{n:1,vi:0,bill:0,fine:0,jail:0});r.classList.remove("on");
     r.querySelectorAll(".ctl input").forEach(i=>i.value=i.dataset.k==="n"?1:0);r.querySelectorAll(".ctl select").forEach(i=>i.value=0)});
   calc();
 });
