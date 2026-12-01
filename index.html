@@ -107,19 +107,53 @@ footer svg{height:28px}
 @media(min-width:900px){main{grid-template-columns:minmax(0,1fr) 340px;align-items:start}aside{position:sticky!important;top:16px!important}.calculator-panel{grid-column:1}}
 @media(max-width:480px){body{padding:12px 10px 24px}.hero-logo{width:90px;height:90px}#logo{width:76px;height:76px}header.hero{padding:24px 16px 22px;border-radius:24px}header.hero h1{font-size:1.8rem}.calculator-panel{padding:17px 13px;border-radius:23px}aside{padding:17px;border-radius:22px}.tot>div{min-width:100px;padding:11px}}
 
+
+/* Calcir: distinct layout with calculation results directly below the search tools */
+body{background:#edf1f5;padding:0 0 28px;color:#202b3c}
+header.hero{max-width:none;margin:0 0 22px;padding:18px max(18px,calc((100% - 1060px)/2));min-height:0;flex-direction:row;justify-content:flex-start;gap:15px;text-align:left;background:#243b5a;color:#fff;border:0;border-radius:0;box-shadow:0 4px 14px rgba(25,43,68,.16)}
+.hero-logo{width:58px;height:58px;margin:0;border-radius:12px;background:#fff;flex:none}
+#logo{width:50px;height:50px}
+header.hero h1{font-size:1.55rem;letter-spacing:0}
+header.hero p{color:#dce6f4;font-size:.9rem}
+#ocir-mark{margin:0 0 0 auto;background:#fff;border-radius:5px}
+main{max-width:1060px;padding:0 16px;display:flex;flex-direction:column;gap:18px}
+.calculator-panel{padding:20px;background:#fff;border:1px solid #d8e0e9;border-radius:16px;box-shadow:0 5px 18px rgba(32,52,78,.06)}
+.search-area{padding:0 0 18px}
+#q{border-radius:12px;border:1px solid #cbd5e1;padding:14px 15px;box-shadow:none}
+#q:focus{border-color:#4779b8;box-shadow:0 0 0 3px rgba(71,121,184,.12)}
+.search-guide{margin:9px 2px 13px}
+.action-buttons{display:flex;flex-wrap:wrap;grid-template-columns:none}
+.action-buttons button{min-height:43px;border-radius:10px;box-shadow:none;background:#315f96}
+.action-buttons button.g{background:#f2f5f8;color:#29384b;border:1px solid #d9e1e9}
+aside{order:2;position:static!important;max-height:none!important;overflow:visible!important;z-index:auto!important;margin:0;padding:17px 18px;background:#f7f9fc;border:1px solid #d7e0eb;border-radius:14px;box-shadow:none}
+aside h2{font-size:1.15rem;margin-bottom:10px;color:#263c59}
+.tot>div{background:#eaf0f6;border:1px solid #e0e7ef;border-radius:11px}
+#tf{color:#167447}#tj{color:#26384e}
+#list{color:#45566c}
+.category-nav-label{margin-top:18px}
+#category-nav{border-radius:10px;background:#fff}
+section h2{color:#263c59}
+.row{border-radius:10px;box-shadow:none}
+.row.on{background:#eaf1fa;border-color:#7898b5}
+.code{color:#315f96}
+button{border-radius:10px}
+footer{padding-top:18px}
+@media(min-width:900px){main{display:flex;flex-direction:column}aside{position:static!important}.calculator-panel{width:100%}}
+@media(max-width:480px){header.hero{padding:14px 16px;gap:11px}header.hero h1{font-size:1.35rem}.hero-logo{width:50px;height:50px}#logo{width:44px;height:44px}header.hero p{font-size:.78rem}#ocir-mark{width:62px;height:24px}.calculator-panel{padding:15px 12px}aside{padding:15px 13px}.action-buttons button{flex:1 1 100%}}
+
 </style>
 </head>
 <body>
 <header class="hero"><div class="hero-logo"><img id="logo" src="logo.png" alt="Logo LSPD" onerror="this.remove()"></div><h1>Calcir</h1><p>Penal Calculator — Kalkulator Denda &amp; Waktu Penjara</p><svg id="ocir-mark" viewBox="0 0 120 36" role="img" aria-label="OCIR"><rect width="120" height="36" rx="6" fill="#fff"/><text x="60" y="26" text-anchor="middle" font-family="Segoe UI,Arial,sans-serif" font-size="22" font-weight="800" letter-spacing="5" fill="#3457a6">OCIR</text></svg></header>
 <main>
-<div class="calculator-panel"><div class="search-area"><input id="q" type="search" placeholder="🔎  Masukkan kode penal (contoh: 1B, 4A, 7J)" aria-label="Cari pasal"><p class="search-guide">Pisahkan kode dengan koma. Tekan Enter atau klik Hitung.</p><div class="action-buttons"><button id="calculate-search" type="button">Hitung</button><button id="clear-search" class="g" type="button">Clear</button><button id="show-codes" class="g" type="button">Daftar Kode</button></div></div><label class="category-nav-label" for="category-nav">Pilih kategori penal / Jump to category</label><select id="category-nav"><option value="">Pilih kategori penal</option></select><div id="rows"></div></div>
-<aside aria-live="polite">
+<div class="calculator-panel"><div class="search-area"><input id="q" type="search" placeholder="🔎  Masukkan kode penal (contoh: 1B, 4A, 7J)" aria-label="Cari pasal"><p class="search-guide">Pisahkan kode dengan koma. Tekan Enter atau klik Hitung.</p><div class="action-buttons"><button id="calculate-search" type="button">Hitung</button><button id="clear-search" class="g" type="button">Clear</button><button id="show-codes" class="g" type="button">Daftar Kode</button></div></div><aside aria-live="polite">
 <h2>📊 Hasil Perhitungan</h2>
 <div class="tot"><div><b id="tf">$0</b><span>Total denda</span></div><div><b id="tj">0 bulan</b><span>Total penjara</span></div></div>
 <ol id="list"><li class="empty" style="list-style:none;margin-left:-18px">Belum ada pasal dipilih.</li></ol>
 <p class="flag a" id="fs" hidden></p><p class="flag" id="fn" hidden></p>
 <div class="btns"><button id="cp">Salin ringkasan</button><button class="g" id="rs">Reset</button></div>
-</aside>
+</aside><label class="category-nav-label" for="category-nav">Pilih kategori penal / Jump to category</label><select id="category-nav"><option value="">Pilih kategori penal</option></select><div id="rows"></div></div>
+
 </main>
 <footer><svg viewBox="0 0 120 36" role="img" aria-label="OCIR"><rect width="120" height="36" rx="6" fill="#0d4fb3"/><text x="60" y="26" text-anchor="middle" font-family="Segoe UI,Arial,sans-serif" font-size="22" font-weight="800" letter-spacing="5" fill="#fff">OCIR</text></svg></footer>
 <script>
