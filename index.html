@@ -20,6 +20,8 @@ header h1{margin:0;font-size:1.35rem}
 header p{margin:4px 0 0;opacity:.8;font-size:.9rem}
 main{max-width:1100px;margin:0 auto;padding:12px;display:grid;gap:14px}
 #q{width:100%;padding:11px 12px;font-size:1rem;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink)}
+#category-nav{width:100%;margin:0 0 10px;padding:10px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink);font-size:.95rem}
+.category-nav-label{display:block;margin:10px 0 5px;color:var(--mute);font-size:.85rem;font-weight:600}
 .search-guide{margin:6px 2px 10px;color:var(--mute);font-size:.84rem}
 section h2{margin:18px 0 6px;font-size:1.05rem}
 .row{background:var(--card);border:1px solid var(--line);border-radius:6px;margin-bottom:5px}
@@ -62,7 +64,7 @@ button.g{background:none;color:var(--ink);border-color:var(--line)}
 <body>
 <header><img id="logo" src="logo.png" alt="Logo LSPD" onerror="this.remove()"><div><h1>Calcir</h1></div><svg id="ocir-mark" viewBox="0 0 120 36" role="img" aria-label="OCIR"><rect width="120" height="36" rx="6" fill="#fff"/><text x="60" y="26" text-anchor="middle" font-family="Segoe UI,Arial,sans-serif" font-size="22" font-weight="800" letter-spacing="5" fill="#0d4fb3">OCIR</text></svg></header>
 <main>
-<div><input id="q" type="search" placeholder="Cari kode, nama, atau arti, contoh: 4Z atau kabur" aria-label="Cari pasal"><p class="search-guide">Panduan: Klik penal untuk memasukkannya ke Ringkasan secara otomatis. Kamu juga bisa mengetik kode lengkap (contoh: 4N) untuk langsung memilih penal. Hapus teks kode dari kolom pencarian untuk membatalkan pilihan yang ditambahkan melalui pencarian.</p><div id="rows"></div></div>
+<div><input id="q" type="search" placeholder="Cari kode/nama/arti, contoh: 4Z atau 4J 4N" aria-label="Cari pasal"><p class="search-guide">Panduan: Klik penal untuk otomatis memasukkannya ke Ringkasan. Ketik satu atau beberapa kode (contoh: 4J 4N, 4J,4N, atau 4J4N); kode yang cocok akan dipilih otomatis. Hapus kode dari kolom pencarian untuk membatalkan pilihan yang berasal dari pencarian.</p><label class="category-nav-label" for="category-nav">Lompat ke kategori penal / Jump to category</label><select id="category-nav"><option value="">Pilih kategori penal — Choose a category</option></select><div id="rows"></div></div>
 <aside aria-live="polite">
 <h2>Ringkasan</h2>
 <div class="tot"><div><b id="tf">$0</b><span>Total denda</span></div><div><b id="tj">0 bulan</b><span>Total penjara</span></div></div>
@@ -284,16 +286,18 @@ PENAL.forEach(([no,judul,arti,list])=>{
     head.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();selectPenal();}});
     r._s=s;sec.appendChild(r);
   });
+  sec.id=`penal-category-${no}`;
   rowsEl.appendChild(sec);
+  const nav=document.getElementById("category-nav");
+  const opt=document.createElement("option");opt.value=sec.id;opt.textContent=`Penal ${no}: ${judul} ${arti}`;nav.appendChild(opt);
 });
+document.getElementById("category-nav").addEventListener("change",e=>{const target=document.getElementById(e.target.value);if(target){target.scrollIntoView({behavior:"smooth",block:"start"});}});
 const searchAdded=new Set();
 const penalRows=new Map();
 rowsEl.querySelectorAll(".row").forEach(r=>penalRows.set(r.dataset.q.split(" ")[0].toUpperCase(),r));
-document.getElementById("q").addEventListener("input",e=>{
-  const raw=e.target.value.trim();
-  const v=raw.toLowerCase();
-
-  // Hapus pilihan otomatis sebelumnya saat isi pencarian berubah.
+const searchInput=document.getElementById("q");
+function syncSearchCodes(raw){
+  // Hapus hanya penal yang dipilih dari pencarian sebelumnya; pilihan klik manual tetap ada.
   searchAdded.forEach(code=>{
     S.delete(code);
     const oldRow=penalRows.get(code);
@@ -301,17 +305,47 @@ document.getElementById("q").addEventListener("input",e=>{
   });
   searchAdded.clear();
 
-  // Kode penal yang diketik secara lengkap langsung dipilih.
-  const exactCode=raw.toUpperCase();
-  if(penalRows.has(exactCode)){
-    const row=penalRows.get(exactCode);
-    const wasAlreadySelected=S.has(exactCode);
-    row.querySelector(".row-head").click();
-    if(!wasAlreadySelected)searchAdded.add(exactCode);
+  // Ambil token kode dari teks, menerima format "4J 4N", "4J,4N", dan "4J4N".
+  const tokens=(raw.toUpperCase().match(/[1-9][A-Z]/g)||[]);
+  const unique=[...new Set(tokens)];
+  unique.forEach(code=>{
+    const row=penalRows.get(code);
+    if(!row)return;
+    if(!S.has(code)){
+      row.classList.add("on");
+      const head=row.querySelector(".row-head");
+      head.click();
+      searchAdded.add(code);
+    }
+  });
+  return unique;
+}
+searchInput.addEventListener("input",e=>{
+  const raw=e.target.value.trim();
+  const v=raw.toLowerCase();
+  const codes=syncSearchCodes(raw);
+
+  // Format kode valid dengan pemisah koma saat pengguna mengetik beberapa kode.
+  if(codes.length>1){
+    const hasOnlyCodes=/^[\s,;]*[1-9][A-Z](?:[\s,;]*[1-9][A-Z])*[\s,;]*$/i.test(raw);
+    if(hasOnlyCodes){
+      const formatted=codes.join(", ");
+      if(searchInput.value!==formatted){
+        const pos=formatted.length;searchInput.value=formatted;
+        try{searchInput.setSelectionRange(pos,pos)}catch(_){}
+      }
+    }
   }
 
+  // Jika input berisi kode saja, tampilkan penal yang cocok; jika teks biasa, lakukan pencarian seperti biasa.
+  const onlyCodes=/^[\s,;]*[1-9][A-Z](?:[\s,;]*[1-9][A-Z])*[\s,;]*$/i.test(searchInput.value);
   rowsEl.querySelectorAll("section").forEach(sec=>{
-    let any=false;sec.querySelectorAll(".row").forEach(r=>{const ok=!v||r.dataset.q.includes(v);r.hidden=!ok;any=any||ok});
+    let any=false;
+    sec.querySelectorAll(".row").forEach(r=>{
+      const code=r.dataset.q.split(" ")[0].toUpperCase();
+      const ok=!v|| (onlyCodes?codes.includes(code):r.dataset.q.includes(v));
+      r.hidden=!ok;any=any||ok;
+    });
     sec.hidden=!any;
   });
   calc();
