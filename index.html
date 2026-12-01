@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kalkulator Penal LSPD</title>
+<style>
+:root{--bg:#eef1f5;--card:#fff;--ink:#14233b;--mute:#5b6b82;--line:#d3dae4;--navy:#14233b;--on:#fff;--sel:#e3ebf8;--warn:#b3261e;--amber:#8a5200}
+@media(prefers-color-scheme:dark){:root{--bg:#0d1523;--card:#152238;--ink:#e6ecf5;--mute:#9aa9bf;--line:#2a3a54;--navy:#2b4a7d;--sel:#1d3254;--warn:#ff8a80;--amber:#f0b45a}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 "Segoe UI",system-ui,sans-serif;padding-bottom:40vh}
+header{background:var(--navy);color:var(--on);padding:18px 16px}
+header h1{margin:0;font-size:1.35rem}
+header p{margin:4px 0 0;opacity:.8;font-size:.9rem}
+main{max-width:1100px;margin:0 auto;padding:12px;display:grid;gap:14px}
+#q{width:100%;padding:11px 12px;font-size:1rem;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink)}
+section h2{margin:18px 0 6px;font-size:1.05rem}
+.row{background:var(--card);border:1px solid var(--line);border-radius:6px;margin-bottom:5px}
+.row.on{background:var(--sel);border-color:var(--navy)}
+.row label{display:flex;gap:10px;align-items:center;padding:9px 10px;cursor:pointer}
+.row input[type=checkbox]{width:18px;height:18px;flex:none}
+.code{font-weight:700;min-width:2.2em}
+.nm{flex:1}
+.pr{color:var(--mute);font-size:.85rem;text-align:right}
+.ctl{display:none;padding:0 10px 10px 38px;gap:10px;flex-wrap:wrap}
+.row.on .ctl{display:flex}
+.ctl label{padding:0;display:flex;gap:6px;font-size:.88rem;color:var(--mute)}
+.ctl input,.ctl select{padding:6px;border:1px solid var(--line);border-radius:4px;background:var(--card);color:var(--ink);font-size:.9rem;max-width:100%}
+.ctl input{width:110px}
+aside{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px}
+aside h2{margin:0 0 8px;font-size:1.05rem}
+.tot{display:flex;gap:18px;flex-wrap:wrap;margin:8px 0}
+.tot b{display:block;font-size:1.4rem}
+.tot span{color:var(--mute);font-size:.82rem}
+#list{margin:0;padding-left:18px;color:var(--mute);font-size:.88rem}
+.flag{margin:8px 0 0;font-size:.88rem}
+.flag.w{color:var(--warn);font-weight:600}
+.flag.a{color:var(--amber)}
+.btns{display:flex;gap:8px;margin-top:10px}
+button{padding:9px 14px;border-radius:6px;border:1px solid var(--navy);background:var(--navy);color:var(--on);font-size:.92rem;cursor:pointer}
+button.g{background:none;color:var(--ink);border-color:var(--line)}
+:focus-visible{outline:3px solid #4d90fe;outline-offset:1px}
+@media(min-width:820px){main{grid-template-columns:1fr 340px;align-items:start}aside{position:sticky;top:12px}body{padding-bottom:20px}}
+@media(max-width:819px){aside{position:fixed;left:0;right:0;bottom:0;max-height:38vh;overflow:auto;border-radius:12px 12px 0 0;z-index:5}}
+.empty{color:var(--mute)}
+</style>
+</head>
+<body>
+<header><h1>Kalkulator Penal LSPD</h1><p>Pilih pasal, total denda dan penjara dihitung otomatis.</p></header>
+<main>
+<div><input id="q" type="search" placeholder="Cari kode atau nama pasal, contoh: 4Z atau Evading" aria-label="Cari pasal"><div id="rows"></div></div>
+<aside aria-live="polite">
+<h2>Ringkasan</h2>
+<div class="tot"><div><b id="tf">$0</b><span>Total denda</span></div><div><b id="tj">0 bulan</b><span>Total penjara</span></div></div>
+<ol id="list"><li class="empty" style="list-style:none;margin-left:-18px">Belum ada pasal dipilih.</li></ol>
+<p class="flag w" id="fi" hidden></p><p class="flag a" id="fs" hidden></p><p class="flag" id="fn" hidden></p>
+<div class="btns"><button id="cp">Salin ringkasan</button><button class="g" id="rs">Reset</button></div>
+</aside>
+</main>
+<script>
+/* ===== DATA PENAL =====
+ A(kode, nama, denda, penjara bulan, sitaan, catatan, opsi)
+ sitaan: K=kendaraan S=SIM W=senjata B=bangunan
+ opsi: v=[[label,denda,penjara]..] pilihan, x=[tambahan denda, tambahan penjara] per pelanggaran tambahan,
+       b=1 tambah bill belum dibayar, free=denda maksimal (input manual) */
+const A=(c,n,f,j,z="",t="",o={})=>({c,n,f,j,z,t,...o});
+const RET="Barang dikembalikan ke pemilik", DMG="Kerusakan properti diganti";
+const PENAL=[
+["1","Traffic, Kendaraan & Keselamatan Jalan",[
+A("1A","General Traffic Violations",1000,0,"","",{x:[500,0]}),
+A("1B","Failed/Refuse to Pay Fine Ticket",2000,20,"","",{b:1}),
+A("1C","Driving Without Official License",0,0,"","",{v:[["Kendaraan umum",1000,5],["Kapal laut",2000,10],["Truk ringan",2000,15],["Truk berat",3000,20],["Pesawat/helikopter",4000,30]]}),
+A("1D","Reckless Driving",1000,0,"S"),
+A("1E","Speeding",1000,0),
+A("1F","Improper Vehicle Parking",1000,0,"K"),
+A("1G","Illegal Modifications on Vehicles",1500,0,"K"),
+A("1H","Unregistered Vehicles",1000,0,"K"),
+A("1I","Vehicular Endangerment",2000,15,"KS"),
+A("1J","Vehicle Manslaughter",4000,30,"KS"),
+A("1K","DWI / DUI",2000,20,"K"),
+A("1L","Illegal Street Racing",3000,20,"K"),
+A("1M","Evading from LEO",3000,20,"K"),
+A("1N","Flight Regulations",3000,0,"","",{x:[500,0]}),
+A("1O","Emergency Landing",3000,0),
+A("1P","Failure to Yield to Emergency Vehicles",1000,0),
+A("1Q","Failure to Yield to a Roadblock",2000,0),
+A("1R","Following an Emergency Vehicle",2000,0),
+A("1S","Altering/Changing a VIN",2000,20),
+A("1T","Heavy Truck Entering City Street",3000,0,"K"),
+A("1U","Drugs in Trunk (Cocaine, Crack, Meth, Heroin)",5000,0,"K"),
+A("1V","Marijuana in Trunk",4000,0,"K"),
+A("1W","Weapon Materials in Trunk",5000,0,"K"),
+A("1X","Gun Bullets/Magazine in Trunk",5000,0,"K"),
+A("1Y","Weapon in Trunk",0,0,"K","",{v:[["1 slot",5000,0],["2 slot",6000,0],["3 slot",7000,0],["4 slot",8000,0],["5 slot",9000,0]]}),
+A("1Z","Inappropriate Stickers",2000,20,"K")]],
+["2","Lisensi, Izin & Acara Ilegal",[
+A("2A","Firearms License",0,0,"","Sanksi sesuai aturan lisensi senjata api (belum ada angka)"),
+A("2B","Flying License (terbang tanpa lisensi)",4000,30),
+A("2C","Trucker License",0,0,"","",{v:[["Truk ringan",2000,15],["Truk berat",3000,20]]}),
+A("2D","Lumberjack License (penebangan liar)",2000,15),
+A("2E","Event Permit",0,0,"","Dihukum hanya penyelenggara, setelah peringatan pertama diabaikan. Angka sanksi belum ditentukan"),
+A("2F","Small Illegal Event (10-20 orang)",5000,15),
+A("2G","Big Illegal Event (lebih dari 20 orang)",7000,25)]],
+["3","Control of Drugs",[
+A("3A","Possession Illegal Drugs (1-50 gram)",2000,20),
+A("3B","Possession Illegal Drugs (51-100 gram)",3000,30),
+A("3C","IUI / IWI",2000,30),
+A("3D","Selling or Distributing Illegal Drugs",4000,30),
+A("3E","Drug Manufacturing",5000,40),
+A("3F","Being Present for Illegal Drug Use",2000,20),
+A("3G","Drug Smuggler",5000,30),
+A("3H","Drug Dealer",6000,40)]],
+["4","Kejahatan terhadap Orang & Properti",[
+A("4A","Intimidation",2000,10),
+A("4B","Assault",2000,15),
+A("4C","Assault with Deadly Weapons",4000,30),
+A("4D","Battery",2000,20),
+A("4E","Aggravated Battery",3000,25),
+A("4F","Attempted Murdering",5000,25),
+A("4G","Murdering",6000,30),
+A("4H","Group Criminal Assault",5000,30),
+A("4I","Drive-By (Light/Heavy Firearms)",5000,25),
+A("4J","Melee Robbery",5000,30,"",RET),
+A("4K","Armed Robbery",7000,40,"",RET),
+A("4L","Piracy",3000,20,"",RET),
+A("4M","Grand Theft (di atas $1.000)",4000,30),
+A("4N","Grand Theft Auto",3000,25,"","Kendaraan dikembalikan, kerusakan dihitung"),
+A("4O","Grand Theft of Firearms",5000,30,"","Senjata terdaftar dikembalikan, tidak terdaftar disita"),
+A("4P","Abuse/Desecration of Dead Human Body",4000,30),
+A("4Q","Kidnapping",7000,50),
+A("4R","Hostage Taking",10000,60),
+A("4S","Torture",8000,40),
+A("4T","Blackmail",3000,20),
+A("4U","Human Trafficking",10000,60),
+A("4V","Sexual Harassment",3000,20),
+A("4W","Rape",5000,30),
+A("4X","Prostitution",4000,25),
+A("4Y","Rob ATM & Mart",15000,50),
+A("4Z","Rob Bank",20000,60)]],
+["5","Control of Deadly Weapons",[
+A("5A","Possessing/Showing Sharp or Blunt Weapons",2000,20),
+A("5B","Possession of Illegal Firearms (tanpa serial)",4000,20),
+A("5C","Possession of Firearms Without License",3000,25),
+A("5D","Possession of Weapon Materials/Schematics",3000,20),
+A("5E","Firearms License Violation",0,0,"","Lisensi senjata api diambil, hukuman sesuai perjanjian lisensi (belum ada angka)"),
+A("5F","Brandishing a Firearm or Weapon",4000,25,"W"),
+A("5G","Unlawful Discharge of a Firearm/Weapon",2000,20,"W"),
+A("5H","Possession of Body Armor",2000,10),
+A("5I","Weapon Trafficking",5000,30),
+A("5J","Arms Dealer",6000,35),
+A("5K","Firearms Manufacturing",7000,40),
+A("5L","Arms Smuggler",5000,30)]],
+["6","Ketertiban Umum & Gangguan Publik",[
+A("6A","Initiating a Riot",2500,25),
+A("6B","Failing to Disperse After Lawful Order",1500,10),
+A("6C","Participating in a Riot",2000,20),
+A("6D","Spitting in Public Space",1000,0),
+A("6E","Pee in Public",1000,0),
+A("6F","Drunk in Public Space",0,0,"","Denda maksimal $1.000. Penjara hanya jika gangguan besar",{free:1000}),
+A("6G","Vilification",2000,20),
+A("6H","Hate Speech",2500,20),
+A("6I","Vigilantism",3000,30),
+A("6J","Disturbing Public Peace",2000,20),
+A("6K","Brawl in Public Space",4000,30),
+A("6L","Accessories Disturbance",0,0,"","",{v:[["Peringatan lisan",0,0],["Berat/mengancam",1000,0]]}),
+A("6M","Jaywalk",1000,0),
+A("6N","Littering Public Facility/Space",1500,0),
+A("6O","Unlawful Assembly",1500,20),
+A("6P","Stalking",2000,20),
+A("6Q","Public Intoxication",1500,10),
+A("6R","Animal Abuse",1500,20),
+A("6S","Animal Cruelty",1500,0),
+A("6T","Slander",1500,20),
+A("6U","Being Naked in Public",2500,15),
+A("6V","Sexual Action & Gambling in Public",5000,25)]],
+["7","Pelanggaran terhadap Pejabat Publik",[
+A("7A","Obstruction of Justice",2500,20,"","",{x:[500,10]}),
+A("7B","Abusing Government Hotline",2000,10),
+A("7C","Governments Attribute",0,0,"","",{v:[["Peringatan lisan",0,0],["Parah",1500,20]]}),
+A("7D","Impersonating Government Staff",5000,30),
+A("7E","Bribery",5000,35),
+A("7F","Bribe/Corrupt/Prevent Witnesses",2500,20),
+A("7G","Making a False Report",3000,20),
+A("7H","Giving False Information to Police",2000,10),
+A("7I","Perjury",2500,30),
+A("7J","Assaulting on LEO",5000,30),
+A("7K","Attempted Murdering a Public Official",8000,40),
+A("7L","Murdering a Public Official",10000,50),
+A("7M","Harbouring Criminals",10000,30),
+A("7N","Fraud / Scam",5000,30),
+A("7O","Forgery",4000,20),
+A("7P","Corruption",20000,90)]],
+["8","Crimes Against Property",[
+A("8A","Trespassing",3000,20,"","Jika menerobos: "+DMG),
+A("8B","Trespassing Government Property",2000,15),
+A("8C","Vandalism",3000,30,"",DMG),
+A("8D","Arson",3500,30),
+A("8E","Extortion",3000,35,"",RET),
+A("8F","Using Property as Illegal Distribution",6000,40,"B","Bangunan disegel, ditutup, bisa dilelang pemerintah"),
+A("8G","Burglary",7000,50,"",RET)]],
+["9","Prisoners Policy (tambahan hukuman)",[
+A("9A","Brawl Against Inmate",0,20),
+A("9B","Jailbreak",0,40),
+A("9C","Inciting a Riot, Provoking, or Insulting",0,20)]]
+];
+/* Pasal wajib interogasi (pengumuman arrest procedure). Ubah daftar ini jika aturan berubah. */
+const INTEROGASI_PASAL=["3","5","8","9"];
+const INTEROGASI_KODE=["1U","1V","1W","1X","1Y","2F","2G","4J","4L","4M","4N","6A","6C","6K","6O","6V","7A","7F","7J","7K","7L","7M","7P"];
+const SITA={K:"Kendaraan disita",S:"SIM disita",W:"Senjata disita",B:"Bangunan disegel"};
+const $=n=>"$"+n.toLocaleString("id-ID"), bln=m=>m+" bulan";
+const wajib=(c)=>INTEROGASI_KODE.includes(c)||INTEROGASI_PASAL.includes(c[0]);
+const S=new Map(), rowsEl=document.getElementById("rows");
+
+function price(a){
+  if(a.v){const f=a.v.map(x=>x[1]),j=a.v.map(x=>x[2]);return "mulai "+$(Math.min(...f))+(Math.max(...j)?" / "+bln(Math.min(...j)):"")}
+  if(a.free)return "maks. "+$(a.free);
+  return $(a.f)+(a.j?" / "+bln(a.j):"")+(a.x?" +"+$(a.x[0])+(a.x[1]?" +"+bln(a.x[1]):"")+"/tambahan":"");
+}
+function controls(a,s){
+  const d=document.createElement("div");d.className="ctl";let h="";
+  if(a.v)h+=`<label>Jenis <select data-k="vi">${a.v.map((x,i)=>`<option value="${i}">${x[0]} (${$(x[1])}${x[2]?" / "+bln(x[2]):""})</option>`).join("")}</select></label>`;
+  if(a.x)h+=`<label>Jumlah pelanggaran <input type="number" min="1" value="1" data-k="n"></label>`;
+  if(a.b)h+=`<label>Bill belum dibayar ($) <input type="number" min="0" value="0" data-k="bill"></label>`;
+  if(a.free)h+=`<label>Denda ($, maks ${a.free}) <input type="number" min="0" max="${a.free}" value="0" data-k="fine"></label><label>Penjara (bulan) <input type="number" min="0" value="0" data-k="jail"></label>`;
+  d.innerHTML=h;
+  d.addEventListener("input",e=>{const k=e.target.dataset.k;if(k){s[k]=Math.max(0,Number(e.target.value)||0);if(k==="n")s.n=Math.max(1,s.n);calc()}});
+  return d;
+}
+PENAL.forEach(([no,judul,list])=>{
+  const sec=document.createElement("section");sec.innerHTML=`<h2>Penal ${no}: ${judul}</h2>`;
+  list.forEach(a=>{
+    const r=document.createElement("div");r.className="row";r.dataset.q=(a.c+" "+a.n).toLowerCase();
+    r.innerHTML=`<label><input type="checkbox"><span class="code">${a.c}</span><span class="nm">${a.n}</span><span class="pr">${price(a)}</span></label>`;
+    const s={n:1,vi:0,bill:0,fine:0,jail:0};
+    r.appendChild(controls(a,s));
+    r.querySelector("input[type=checkbox]").addEventListener("change",e=>{
+      r.classList.toggle("on",e.target.checked);
+      e.target.checked?S.set(a.c,{a,s}):S.delete(a.c);calc();
+    });
+    r._s=s;sec.appendChild(r);
+  });
+  rowsEl.appendChild(sec);
+});
+document.getElementById("q").addEventListener("input",e=>{
+  const v=e.target.value.trim().toLowerCase();
+  rowsEl.querySelectorAll("section").forEach(sec=>{
+    let any=false;sec.querySelectorAll(".row").forEach(r=>{const ok=!v||r.dataset.q.includes(v);r.hidden=!ok;any=any||ok});
+    sec.hidden=!any;
+  });
+});
+function hitung({a,s}){
+  let f=a.f,j=a.j;
+  if(a.v){f=a.v[s.vi][1];j=a.v[s.vi][2]}
+  else if(a.x){f+=(s.n-1)*a.x[0];j+=(s.n-1)*a.x[1]}
+  else if(a.free){f=Math.min(s.fine,a.free);j=s.jail}
+  if(a.b)f+=s.bill;
+  return [f,j];
+}
+let ringkas="";
+function calc(){
+  let tf=0,tj=0,sita=new Set(),notes=[],wj=[];
+  const ol=document.getElementById("list");ol.innerHTML="";
+  S.forEach(it=>{
+    const [f,j]=hitung(it);tf+=f;tj+=j;
+    [...it.a.z].forEach(z=>sita.add(SITA[z]));
+    if(it.a.t)notes.push(it.a.c+": "+it.a.t);
+    if(wajib(it.a.c))wj.push(it.a.c);
+    const li=document.createElement("li");li.textContent=`${it.a.c} ${it.a.n}: ${$(f)}${j?" / "+bln(j):""}`;ol.appendChild(li);
+  });
+  if(!S.size)ol.innerHTML='<li class="empty" style="list-style:none;margin-left:-18px">Belum ada pasal dipilih.</li>';
+  const th=Math.floor(tj/12),tm=tj%12;
+  document.getElementById("tf").textContent=$(tf);
+  document.getElementById("tj").textContent=bln(tj)+(tj>=12?` (${th} thn${tm?" "+tm+" bln":""})`:"");
+  const fi=document.getElementById("fi"),fs=document.getElementById("fs"),fn=document.getElementById("fn");
+  fi.hidden=!wj.length;fi.textContent="Wajib interogasi: "+wj.join(", ");
+  fs.hidden=!sita.size;fs.textContent="Sitaan: "+[...sita].join(", ");
+  fn.hidden=!notes.length;fn.innerHTML=notes.map(n=>"&bull; "+n).join("<br>");
+  ringkas=[`Pasal: ${[...S.keys()].join(", ")||"-"}`,`Total denda: ${$(tf)}`,`Total penjara: ${bln(tj)}`,
+    sita.size?"Sitaan: "+[...sita].join(", "):"",wj.length?"Wajib interogasi: "+wj.join(", "):"",...notes].filter(Boolean).join("\n");
+}
+document.getElementById("cp").addEventListener("click",async e=>{
+  try{await navigator.clipboard.writeText(ringkas);e.target.textContent="Tersalin"}catch(_){e.target.textContent="Gagal menyalin"}
+  setTimeout(()=>e.target.textContent="Salin ringkasan",1500);
+});
+document.getElementById("rs").addEventListener("click",()=>{
+  S.clear();rowsEl.querySelectorAll(".row").forEach(r=>{Object.assign(r._s,{n:1,vi:0,bill:0,fine:0,jail:0});r.classList.remove("on");r.querySelector("input[type=checkbox]").checked=false;
+    r.querySelectorAll(".ctl input").forEach(i=>i.value=i.dataset.k==="n"?1:0);r.querySelectorAll(".ctl select").forEach(i=>i.value=0)});
+  calc();
+});
+calc();
+</script>
+</body>
+</html>
