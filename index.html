@@ -37,6 +37,15 @@ aside{background:var(--card);border:1px solid var(--line);border-radius:8px;padd
 aside h2{margin:0 0 8px;font-size:1.05rem}
 .tot{display:flex;gap:18px;flex-wrap:wrap;margin:8px 0}
 .tot b{display:block;font-size:1.4rem}
+#tf{color:#16803c}
+#tj{color:#14233b}
+.summary-item{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin:0 0 7px}
+.summary-item span{flex:1}
+.delete-item{padding:4px 8px;background:#b3261e;border-color:#b3261e;font-size:.78rem;flex:none}
+.add-btn{padding:5px 9px;font-size:.8rem;white-space:nowrap}
+.row.on .add-btn{background:#52657e;border-color:#52657e}
+.flag.a{color:#a56a00;font-weight:600}
+.flag.w{color:#b3261e;font-weight:600}
 .tot span{color:var(--mute);font-size:.82rem}
 #list{margin:0;padding-left:18px;color:var(--mute);font-size:.88rem}
 .flag{margin:8px 0 0;font-size:.88rem}
@@ -72,6 +81,36 @@ button.g{background:none;color:var(--ink);border-color:var(--line)}
        b=1 tambah bill belum dibayar, free=denda maksimal (input manual) */
 const A=(c,n,f,j,z="",t="",o={})=>({c,n,f,j,z,t,...o});
 const ARTI={"1A":"Pelanggaran lalu lintas umum (salah jalur, putar balik ilegal, tanpa helm/sabuk)","1B":"Tidak mau/menolak bayar tilang","1C":"Mengemudi tanpa SIM resmi","1D":"Mengemudi ugal-ugalan","1E":"Melebihi batas kecepatan","1F":"Parkir sembarangan","1G":"Modifikasi kendaraan ilegal","1H":"Kendaraan tidak terdaftar atau tanpa plat","1I":"Menabrak orang lalu tidak menolong","1J":"Membunuh orang dengan kendaraan","1K":"Mengemudi saat mabuk atau di bawah pengaruh obat","1L":"Balapan liar","1M":"Kabur dari petugas/polisi","1N":"Pelanggaran aturan terbang (ketinggian/izin menara)","1O":"Mendarat darurat tanpa izin","1P":"Tidak memberi jalan ke kendaraan darurat","1Q":"Menerobos barikade polisi","1R":"Membuntuti kendaraan darurat","1S":"Mengubah atau merusak nomor rangka kendaraan","1T":"Truk besar masuk kota di jam atau jalur terlarang","1U":"Membawa narkoba di bagasi","1V":"Membawa ganja di bagasi","1W":"Membawa bahan senjata di bagasi","1X":"Membawa peluru/magazen di bagasi","1Y":"Membawa senjata di bagasi","1Z":"Stiker kendaraan berisi hinaan ke petugas/pemerintah","2A":"Melanggar aturan lisensi senjata api","2B":"Menerbangkan pesawat/heli tanpa lisensi","2C":"Melanggar aturan lisensi truk (kerja angkut ilegal)","2D":"Menebang pohon liar","2E":"Mengadakan acara tanpa izin","2F":"Menyelenggarakan acara ilegal kecil","2G":"Menyelenggarakan acara ilegal besar","3A":"Memiliki narkoba jumlah kecil","3B":"Memiliki narkoba jumlah besar","3C":"Teler/di bawah pengaruh narkoba","3D":"Menjual atau membagikan narkoba","3E":"Memproduksi narkoba","3F":"Hadir di pesta narkoba","3G":"Mengantar/menyelundupkan narkoba","3H":"Pengedar narkoba","4A":"Menakut-nakuti orang","4B":"Menyerang dengan niat melukai","4C":"Menyerang dengan senjata selain senjata api","4D":"Memukul atau kontak fisik tanpa izin","4E":"Penganiayaan berat","4F":"Percobaan pembunuhan","4G":"Pembunuhan","4H":"Pengeroyokan","4I":"Menembak dari kendaraan","4J":"Merampok dengan kekerasan tanpa senjata api","4K":"Merampok dengan senjata api","4L":"Membajak kapal","4M":"Mencuri barang bernilai tinggi","4N":"Mencuri kendaraan","4O":"Mencuri senjata api","4P":"Melecehkan atau merusak jenazah","4Q":"Menculik","4R":"Menyandera","4S":"Menyiksa","4T":"Memeras dengan ancaman membongkar rahasia","4U":"Menjual manusia","4V":"Pelecehan seksual","4W":"Pemerkosaan","4X":"Prostitusi","4Y":"Merampok ATM atau minimarket (berkelompok)","4Z":"Merampok bank (berkelompok)","5A":"Mengancam dengan senjata tajam/tumpul","5B":"Memiliki senjata api tanpa nomor seri","5C":"Memiliki senjata api tanpa lisensi aktif","5D":"Memiliki bahan atau skema senjata","5E":"Melanggar perjanjian lisensi senjata","5F":"Mengacungkan senjata","5G":"Menembak ke rumah, bangunan, atau kendaraan orang","5H":"Memakai rompi antipeluru","5I":"Perdagangan senjata antarnegara","5J":"Penjual senjata api ilegal","5K":"Membuat senjata api tanpa izin","5L":"Menyelundupkan senjata api","6A":"Memimpin atau menghasut kerusuhan","6B":"Menolak bubar saat diperintah petugas","6C":"Ikut dalam kerusuhan","6D":"Meludah di tempat umum","6E":"Buang air di tempat umum","6F":"Mabuk berat di tempat umum","6G":"Menjelek-jelekkan orang","6H":"Ujaran kebencian","6I":"Main hakim sendiri","6J":"Mengganggu ketenteraman umum","6K":"Tawuran di tempat umum","6L":"Memakai masker atau aksesori yang menakutkan","6M":"Menyeberang sembarangan","6N":"Buang sampah sembarangan","6O":"Berkumpul untuk berbuat melanggar hukum atau rusuh","6P":"Menguntit","6Q":"Mabuk dan mengganggu orang lain","6R":"Menyakiti hewan","6S":"Menyiksa hewan","6T":"Fitnah atau pencemaran nama baik","6U":"Telanjang di tempat umum","6V":"Berbuat mesum atau berjudi di tempat umum","7A":"Menghalangi petugas (bohong, ganggu, melawan saat ditangkap)","7B":"Menyalahgunakan nomor darurat (telepon iseng)","7C":"Memakai atribut pemerintah (topi, rompi, lencana)","7D":"Menyamar jadi staf pemerintah","7E":"Menyuap petugas","7F":"Menyuap atau mengancam saksi","7G":"Laporan palsu ke polisi","7H":"Memberi informasi palsu ke polisi","7I":"Sumpah palsu","7J":"Menyerang petugas","7K":"Percobaan pembunuhan pejabat","7L":"Membunuh pejabat","7M":"Menyembunyikan atau membantu buronan","7N":"Penipuan","7O":"Pemalsuan dokumen atau barang","7P":"Korupsi, menyalahgunakan wewenang","8A":"Masuk properti pribadi tanpa izin","8B":"Masuk gedung pemerintah tanpa izin","8C":"Merusak properti atau fasilitas umum","8D":"Membakar properti","8E":"Memeras dengan kekerasan atau ancaman","8F":"Properti dipakai untuk kegiatan kriminal","8G":"Membobol atau mencuri di properti orang","9A":"Berkelahi antar napi","9B":"Kabur dari penjara","9C":"Menghasut napi lain atau menghina sipir"};
+const SEARCH_ALIAS={
+  "1C":"tanpa sim surat izin mengemudi driving license",
+  "1D":"mengemudi berbahaya reckless driving",
+  "1K":"mengemudi mabuk drunk driving",
+  "1M":"melarikan diri kabur dari polisi evading fleeing",
+  "3A":"kepemilikan narkoba possession drugs",
+  "3D":"menjual mengedarkan narkoba drug dealing distribution",
+  "4B":"penyerangan assault menyerang orang",
+  "4C":"penyerangan dengan senjata assault weapon",
+  "4D":"pemukulan penganiayaan battery",
+  "4F":"percobaan membunuh attempted murder",
+  "4G":"pembunuhan murder",
+  "4J":"perampokan robbery",
+  "4K":"perampokan bersenjata armed robbery",
+  "4Q":"penculikan kidnapping",
+  "4R":"penyanderaan hostage",
+  "5F":"mengacungkan senjata brandishing",
+  "5G":"menembakkan senjata penembakan discharge firearm",
+  "6A":"kerusuhan riot",
+  "6C":"ikut kerusuhan riot",
+  "7A":"menghalangi proses hukum obstruction",
+  "7J":"menyerang menembak petugas polisi aparat assaulting on leo assaulting law enforcement",
+  "7K":"percobaan pembunuhan pejabat public official",
+  "7L":"membunuh pejabat public official",
+  "7M":"menyembunyikan buronan harbouring criminals",
+  "8A":"menerobos properti trespassing",
+  "8C":"vandalisme merusak properti vandalism",
+  "8D":"pembakaran arson",
+  "9B":"kabur dari penjara jailbreak"
+};
 const RET="Barang dikembalikan ke pemilik", DMG="Kerusakan properti diganti";
 const PENAL=[
 ["1","Traffic and Road Safety","(Lalu Lintas dan Keselamatan Jalan)",[
@@ -233,15 +272,16 @@ function controls(a,s){
 PENAL.forEach(([no,judul,arti,list])=>{
   const sec=document.createElement("section");sec.innerHTML=`<h2>Penal ${no}: ${judul}<small style="display:block;color:var(--mute);font-size:.82rem;font-weight:400">${arti}</small></h2>`;
   list.forEach(a=>{
-    const r=document.createElement("div");r.className="row";r.dataset.q=(a.c+" "+a.n+" "+(ARTI[a.c]||"")).toLowerCase();
-    r.innerHTML=`<label><input type="checkbox"><span class="code">${a.c}</span><span class="nm">${a.n}<small>${ARTI[a.c]||""}</small></span><span class="pr">${price(a)}</span></label>`;
+    const r=document.createElement("div");r.className="row";r.dataset.q=(a.c+" "+a.n+" "+(ARTI[a.c]||"")+" "+(SEARCH_ALIAS[a.c]||"")).toLowerCase();
+    r.innerHTML=`<div class="row-head" style="display:flex;align-items:center;gap:10px;padding:9px 10px"><span class="code">${a.c}</span><span class="nm">${a.n}<small>${ARTI[a.c]||""}</small></span><span class="pr">${price(a)}</span><button type="button" class="add-btn">Tambah</button></div>`;
     const s={n:1,vi:0,bill:0,fine:0,jail:0};
     r.appendChild(controls(a,s));
-    r.querySelector("input[type=checkbox]").addEventListener("change",e=>{
-      r.classList.toggle("on",e.target.checked);
-      e.target.checked?S.set(a.c,{a,s}):S.delete(a.c);calc();
+    const addBtn=r.querySelector(".add-btn");
+    addBtn.addEventListener("click",()=>{
+      if(S.has(a.c)) return;
+      r.classList.add("on");S.set(a.c,{a,s});addBtn.textContent="Ditambahkan";calc();
     });
-    r._s=s;sec.appendChild(r);
+    r._s=s;r._addBtn=addBtn;sec.appendChild(r);
   });
   rowsEl.appendChild(sec);
 });
@@ -264,11 +304,15 @@ let ringkas="";
 function calc(){
   let tf=0,tj=0,sita=new Set(),notes=[];
   const ol=document.getElementById("list");ol.innerHTML="";
-  S.forEach(it=>{
+  S.forEach((it,code)=>{
     const [f,j]=hitung(it);tf+=f;tj+=j;
     [...it.a.z].forEach(z=>sita.add(SITA[z]));
     if(it.a.t)notes.push(it.a.c+": "+it.a.t);
-    const li=document.createElement("li");li.textContent=`${it.a.c} ${it.a.n}: ${$(f)}${j?" / "+bln(j):""}`;ol.appendChild(li);
+    const li=document.createElement("li");li.className="summary-item";
+    const label=document.createElement("span");label.textContent=`${it.a.c} ${it.a.n}: ${$(f)}${j?" / "+bln(j):""}`;
+    const del=document.createElement("button");del.type="button";del.className="delete-item";del.textContent="Delete";del.setAttribute("aria-label",`Hapus pasal ${code}`);
+    del.addEventListener("click",()=>{S.delete(code);const row=[...rowsEl.querySelectorAll(".row")].find(x=>x.dataset.q.split(" ")[0]===code);if(row){row.classList.remove("on");row._addBtn.textContent="Tambah";}calc();});
+    li.append(label,del);ol.appendChild(li);
   });
   if(!S.size)ol.innerHTML='<li class="empty" style="list-style:none;margin-left:-18px">Belum ada pasal dipilih.</li>';
   const th=Math.floor(tj/12),tm=tj%12;
@@ -285,7 +329,7 @@ document.getElementById("cp").addEventListener("click",async e=>{
   setTimeout(()=>e.target.textContent="Salin ringkasan",1500);
 });
 document.getElementById("rs").addEventListener("click",()=>{
-  S.clear();rowsEl.querySelectorAll(".row").forEach(r=>{Object.assign(r._s,{n:1,vi:0,bill:0,fine:0,jail:0});r.classList.remove("on");r.querySelector("input[type=checkbox]").checked=false;
+  S.clear();rowsEl.querySelectorAll(".row").forEach(r=>{Object.assign(r._s,{n:1,vi:0,bill:0,fine:0,jail:0});r.classList.remove("on");r._addBtn.textContent="Tambah";
     r.querySelectorAll(".ctl input").forEach(i=>i.value=i.dataset.k==="n"?1:0);r.querySelectorAll(".ctl select").forEach(i=>i.value=0)});
   calc();
 });
