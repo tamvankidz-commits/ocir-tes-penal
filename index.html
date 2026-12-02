@@ -146,7 +146,7 @@ footer{padding-top:18px}
 <body>
 <header class="hero"><div class="hero-logo"><img id="logo" src="logo.png" alt="Logo LSPD" onerror="this.remove()"></div><h1>Calcir</h1><p>Penal Calculator — Kalkulator Denda &amp; Waktu Penjara</p><svg id="ocir-mark" viewBox="0 0 120 36" role="img" aria-label="OCIR"><rect width="120" height="36" rx="6" fill="#fff"/><text x="60" y="26" text-anchor="middle" font-family="Segoe UI,Arial,sans-serif" font-size="22" font-weight="800" letter-spacing="5" fill="#3457a6">OCIR</text></svg></header>
 <main>
-<div class="calculator-panel"><div class="search-area"><input id="q" type="search" placeholder="🔎  Masukkan kode penal (contoh: 1B, 4A, 7J)" aria-label="Cari pasal"><p class="search-guide">Pisahkan kode dengan koma. Tekan Enter atau klik Hitung.</p><div class="action-buttons"><button id="calculate-search" type="button">Hitung</button><button id="clear-search" class="g" type="button">Clear</button><button id="show-codes" class="g" type="button">Daftar Kode</button></div></div><aside aria-live="polite">
+<div class="calculator-panel"><div class="search-area"><input id="q" type="search" placeholder="🔎  Masukkan kode penal (contoh: 4N 4J atau 4N, 4J)" aria-label="Cari pasal"><p class="search-guide">Pisahkan kode dengan spasi atau koma. Contoh: 4N 4J. Tekan Enter atau klik Hitung.</p><div class="action-buttons"><button id="calculate-search" type="button">Hitung</button><button id="clear-search" class="g" type="button">Clear</button><button id="show-codes" class="g" type="button">Daftar Kode</button></div></div><aside aria-live="polite">
 <h2>📊 Hasil Perhitungan</h2>
 <div class="tot"><div><b id="tf">$0</b><span>Total denda</span></div><div><b id="tj">0 bulan</b><span>Total penjara</span></div></div>
 <ol id="list"><li class="empty" style="list-style:none;margin-left:-18px">Belum ada pasal dipilih.</li></ol>
@@ -390,8 +390,10 @@ function syncSearchCodes(raw){
   });
   searchAdded.clear();
 
-  // Ambil token kode dari teks, menerima format "4J 4N", "4J,4N", dan "4J4N".
-  const tokens=(raw.toUpperCase().match(/[1-9][A-Z]/g)||[]);
+  // Ambil kode penal tanpa membedakan huruf besar/kecil.
+  // Mendukung pemisah spasi (4n 4j), koma (4n, 4j), atau tanpa pemisah (4n4j).
+  const normalized=raw.toUpperCase();
+  const tokens=(normalized.match(/[1-9][A-Z]/g)||[]);
   const unique=[...new Set(tokens)];
   unique.forEach(code=>{
     const row=penalRows.get(code);
